@@ -1,0 +1,44 @@
+name: Build Egle Kiosk Tablet APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-kiosk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Extract Kiosk Project ZIP
+        run: |
+          KIOSK_ZIP=$(ls -1 *kiosk-terminal*.zip | head -n 1)
+          echo "Extracting $KIOSK_ZIP"
+          unzip -o "$KIOSK_ZIP" -d kiosk_src
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Kiosk Tablet APK
+        working-directory: kiosk_src
+        run: gradle assembleDebug --no-daemon
+
+      - name: Prepare Kiosk Output APK
+        run: cp kiosk_src/app/build/outputs/apk/debug/app-debug.apk EgleERPKiosk-v1.3-tablet-installable.apk
+
+      - name: Upload Downloadable Kiosk APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EgleERPKiosk-Tablet-APK-v1.3
+          path: EgleERPKiosk-v1.3-tablet-installable.apk
